@@ -150,10 +150,11 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
   }, [user.id, user.perfil, refresh])
 
   const title = user.perfil === 'ALUNO' ? 'Seu espaço de conquistas' : user.perfil === 'PROFESSOR' ? 'Reconheça quem faz a diferença' : 'Reconheça e ofereça benefícios'
+  
   const action = async (fn, success) => {
     setError('')
     try {
-      await fn()
+      const result = await fn()
       if (user.perfil === 'ALUNO') {
         const updated = (await api.students()).find((person) => person.id === user.id)
         if (updated) setUserBalance(updated.saldo)
@@ -162,7 +163,8 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
         const updated = (await api.professors()).find((person) => person.id === user.id)
         if (updated) setUserBalance(updated.saldo)
       }
-      setNotice(success); setModal(null); reload(); setTimeout(() => setNotice(''), 4000)
+      const message = typeof success === 'function' ? success(result) : success
+      setNotice(message); setModal(null); reload(); setTimeout(() => setNotice(''), 6000)
     } catch (e) { setError(e.message) }
   }
   const setUserBalance = (saldo) => {
@@ -180,7 +182,19 @@ function Dashboard({ user, onLogout, onUserUpdate }) {
       {user.perfil === 'EMPRESA' && <CompanyArea advantages={advantages} onCreate={() => setModal({ type: 'advantage' })} onTransfer={() => setModal({ type: 'transfer' })} />}
       <div className="mt-6"><Statement data={statement} loading={loadingStatement} /></div>
     </main>
-    {modal?.type === 'redeem' && <RedeemModal advantage={modal.advantage} user={user} onClose={() => setModal(null)} onSubmit={(body) => action(() => api.redeem(body), 'Resgate realizado! Seu cupom foi gerado.')} />}
+    {modal?.type === 'redeem' && (
+      <RedeemModal
+        advantage={modal.advantage}
+        user={user}
+        onClose={() => setModal(null)}
+        onSubmit={(body) =>
+          action(
+            () => api.redeem(body),
+            (resgate) => `Resgate realizado! Código do cupom: ${resgate.codigoCupom} (enviado por e-mail).`
+          )
+        }
+      />
+    )}
     {modal?.type === 'transfer' && <TransferModal people={people} user={user} onClose={() => setModal(null)} onSubmit={(body) => action(() => api.transfer(body), 'Moedas enviadas com sucesso.')} />}
     {modal?.type === 'advantage' && <AdvantageModal user={user} onClose={() => setModal(null)} onSubmit={(body) => action(() => api.createAdvantage(body), 'Vantagem cadastrada com sucesso.')} />}
   </div>

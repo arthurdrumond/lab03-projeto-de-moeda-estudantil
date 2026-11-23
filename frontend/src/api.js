@@ -13,7 +13,7 @@ const responseMessage = (status, body) => {
   const parsed = body ? (() => {
     try { return JSON.parse(body) } catch { return null }
   })() : null
-  const detail = parsed?.detail || parsed?.message || parsed?.error || (typeof body === 'string' ? body : '')
+  const detail = parsed?.mensagem || parsed?.detail || parsed?.message || parsed?.error || (typeof body === 'string' ? body : '')
   const technicalMessages = ['Bad Request', 'Unauthorized', 'Forbidden', 'Not Found', 'Internal Server Error', 'Service Unavailable']
 
   if (detail && !technicalMessages.includes(detail.trim())) return detail
