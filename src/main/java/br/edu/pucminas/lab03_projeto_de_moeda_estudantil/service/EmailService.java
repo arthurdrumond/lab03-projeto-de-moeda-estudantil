@@ -22,7 +22,7 @@ public class EmailService {
     private final ExecutorService emailExecutor = Executors.newSingleThreadExecutor();
 
     public EmailService(JavaMailSender mailSender,
-                        @Value("${spring.mail.username}") String remetenteEmail) {
+                        @Value("${app.mail.from:${spring.mail.username}}") String remetenteEmail) {
         this.mailSender = mailSender;
         this.remetenteEmail = (remetenteEmail != null && remetenteEmail.contains("@"))
                 ? remetenteEmail

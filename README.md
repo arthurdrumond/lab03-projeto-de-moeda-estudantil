@@ -20,7 +20,7 @@ O sistema possui os principais fluxos de negócio implementados:
 - consulta de extrato;
 - catálogo de vantagens;
 - resgate de vantagens com geração de cupom;
-- notificações de e-mail simuladas no console do backend.
+- notificações por e-mail enviadas via SMTP (Brevo).
 
 > A autenticação atual é baseada em login e senha e não utiliza tokens JWT ou
 > Spring Security. A sessão do frontend é mantida no `localStorage` do navegador.
@@ -34,6 +34,7 @@ O sistema possui os principais fluxos de negócio implementados:
 - [Tecnologias](#tecnologias)
 - [Pré-requisitos](#pré-requisitos)
 - [Instalação e execução](#instalação-e-execução)
+- [Deploy](#deploy)
 - [Dados iniciais](#dados-iniciais)
 - [API REST](#api-rest)
 - [Frontend](#frontend)
@@ -156,7 +157,7 @@ frontend já filtre a lista de alunos.
 
 O aluno somente consegue resgatar uma vantagem quando seu saldo é suficiente.
 O custo é debitado, a transação é registrada e um código de cupom é gerado.
-O envio de e-mail é simulado no console para o aluno e para a empresa parceira.
+Um e-mail com o cupom e o QR Code é enviado para o aluno e para a empresa parceira.
 
 ### Extrato
 
@@ -318,6 +319,50 @@ Backend:
 
 O arquivo executável é gerado em `target/`.
 
+## Deploy
+
+O backend é publicado no [Render](https://render.com) com PostgreSQL e o
+frontend na [Vercel](https://vercel.com). Localmente nada muda: sem o perfil
+`prod`, a aplicação continua usando H2.
+
+### Backend (Render)
+
+1. No dashboard do Render, clique em *New → Blueprint* e selecione este
+   repositório. O `render.yaml` da raiz cria o banco PostgreSQL e o serviço
+   web (Docker) já conectados entre si.
+2. Quando for solicitado, preencha `CORS_ALLOWED_ORIGINS` com a URL da Vercel
+   (ex.: `https://moeda-estudantil.vercel.app`). Se ainda não tiver essa URL,
+   preencha depois em *Environment* e faça um novo deploy.
+3. Ao terminar, a URL pública do backend aparece no serviço
+   (ex.: `https://moeda-estudantil-backend.onrender.com`).
+
+Observações:
+
+- `CORS_ALLOWED_ORIGINS` aceita várias origens separadas por vírgula e
+  curingas (ex.: `https://*-seu-usuario.vercel.app` para os previews).
+- O e-mail é enviado pelo Brevo (porta 2525). Servidor, login e remetente já
+  estão em `application.properties`; só a chave SMTP fica fora do código e deve
+  ser informada em `MAIL_PASSWORD` (o Blueprint pede esse valor).
+- Para rodar localmente com e-mail, exporte `MAIL_PASSWORD` antes de iniciar o
+  backend.
+- No plano gratuito o serviço "dorme" após 15 minutos sem acesso, e a
+  primeira requisição seguinte pode levar cerca de 1 minuto.
+- O PostgreSQL gratuito do Render expira 30 dias após a criação.
+
+As tabelas são criadas pelo Hibernate (`ddl-auto=update`) e os dados iniciais
+são inseridos na primeira inicialização.
+
+### Frontend (Vercel)
+
+1. Importe o repositório na Vercel e defina **Root Directory** como `frontend`.
+   O preset Vite é detectado (configuração em `frontend/vercel.json`).
+2. Em *Environment Variables*, defina `VITE_API_URL` com a URL pública do
+   backend no Render (sem barra no final).
+3. Faça o deploy. Se mudar `VITE_API_URL` depois, é preciso fazer um novo
+   deploy, pois a variável é embutida no build.
+
+Por fim, confira se a URL final da Vercel está em `CORS_ALLOWED_ORIGINS` no Render.
+
 ## Dados iniciais
 
 O seed é executado toda vez que a aplicação inicia, mas é idempotente. Os
@@ -333,16 +378,19 @@ duplicados em reinicializações.
 
 ### Professores
 
-| Professor | Login | Senha | Instituição |
-|---|---|---|---|
-| Ana Paula Martins | `professor.puc` | `professor123` | PUC Minas |
-| Carlos Eduardo Lima | `professor.ifmg` | `professor123` | IFMG |
+| Professor | Login | Senha | E-mail | Instituição |
+|---|---|---|---|---|
+| Ana Paula Martins | `professor.puc` | `professor123` | `ana.martinpucminas@yopmail.com` | PUC Minas |
+| Carlos Eduardo Lima | `professor.ifmg` | `professor123` | `carlos.limaifmg@yopmail.com` | IFMG |
 
 ### Empresa parceira de demonstração
 
-| Empresa | Login | Senha | CNPJ |
-|---|---|---|---|
-| Benefícios Institucionais | `beneficios.institucionais` | `beneficios123` | `00000000000191` |
+| Empresa | Login | Senha | E-mail | CNPJ |
+|---|---|---|---|---|
+| Benefícios Institucionais | `beneficios.institucionais` | `beneficios123` | `beneficiosinstitucionaistest@yopmail.com` | `00000000000191` |
+
+Os e-mails de demonstração usam o [YOPmail](https://yopmail.com): basta abrir
+o site e digitar o endereço para ver a caixa de entrada, sem senha.
 
 ### Vantagens de demonstração
 
@@ -591,8 +639,9 @@ git diff --check
 - A autenticação ainda não usa JWT, sessão no servidor ou Spring Security.
 - As senhas são armazenadas diretamente para fins acadêmicos e de demonstração;
   isso não deve ser utilizado em produção.
-- O envio de e-mails é simulado com `System.out.println` no backend.
-- A aplicação usa H2 local em arquivo, não PostgreSQL.
+- Se o envio de e-mail falhar, a mensagem é apenas registrada no log do
+  backend (`[FALLBACK DE ENVIO DE E-MAIL]`).
+- Localmente a aplicação usa H2 em arquivo; em produção (Render), PostgreSQL.
 - O endpoint de distribuição semestral pode ser chamado manualmente pela API;
   não há ainda um agendador automático que execute a operação no início de cada
   semestre.

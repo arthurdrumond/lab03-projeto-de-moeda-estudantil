@@ -20,10 +20,14 @@ const responseMessage = (status, body) => {
   return statusMessages[status] || 'Não foi possível concluir a operação.'
 }
 
+// Em producao (Vercel) aponta para a URL publica do backend no Render.
+// Em desenvolvimento usa o proxy "/api" do Vite.
+const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '')
+
 const request = async (path, options = {}) => {
   let response
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_URL}${path}`, {
       headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
       ...options,
     })

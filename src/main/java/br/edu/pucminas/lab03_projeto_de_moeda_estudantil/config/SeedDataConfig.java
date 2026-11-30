@@ -15,6 +15,8 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class SeedDataConfig {
 
+    private static final String EMAIL_PARCEIRO = "beneficiosinstitucionaistest@yopmail.com";
+
     @Bean
     CommandLineRunner seedData(
             InstituicaoEnsinoRepository instituicaoRepository,
@@ -32,14 +34,18 @@ public class SeedDataConfig {
                             "10838815000157")));
 
             seedProfessor(professorRepository, "11111111111", "professor.puc",
-                    "Ana Paula Martins", "ana.martins@pucminas.br",
+                    "Ana Paula Martins", "ana.martinpucminas@yopmail.com",
                     "Computação", pucMinas);
             seedProfessor(professorRepository, "22222222222", "professor.ifmg",
-                    "Carlos Eduardo Lima", "carlos.lima@ifmg.edu.br",
+                    "Carlos Eduardo Lima", "carlos.limaifmg@yopmail.com",
                     "Administração", institutoFederal);
 
             EmpresaParceira parceiro = empresaParceiraRepository.findByCnpj("00000000000191")
                     .orElseGet(() -> empresaParceiraRepository.save(empresaParceira()));
+            if (!EMAIL_PARCEIRO.equals(parceiro.getEmail())) {
+                parceiro.setEmail(EMAIL_PARCEIRO);
+                parceiro = empresaParceiraRepository.save(parceiro);
+            }
             seedVantagem(vantagemRepository, parceiro, "Desconto no restaurante universitário",
                     "Desconto de R$ 10,00 no restaurante universitário da instituição.",
                     "https://images.unsplash.com/photo-1498837167922-ddd27525d352", 20);
@@ -62,7 +68,7 @@ public class SeedDataConfig {
     private EmpresaParceira empresaParceira() {
         EmpresaParceira empresa = new EmpresaParceira();
         empresa.setNome("Benefícios Institucionais");
-        empresa.setEmail("beneficios@instituicoes.edu.br");
+        empresa.setEmail(EMAIL_PARCEIRO);
         empresa.setLogin("beneficios.institucionais");
         empresa.setSenha("beneficios123");
         empresa.setCnpj("00000000000191");
