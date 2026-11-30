@@ -18,6 +18,7 @@ public class MoedaService {
     private final EmpresaParceiraRepository empresaParceiraRepository;
     private final VantagemRepository vantagemRepository;
     private final TransacaoRepository transacaoRepository;
+    private final QrCodeService qrCodeService;
     private final EmailService emailService;
 
     public MoedaService(ProfessorRepository professorRepository,
@@ -25,12 +26,14 @@ public class MoedaService {
                         EmpresaParceiraRepository empresaParceiraRepository,
                         VantagemRepository vantagemRepository,
                         TransacaoRepository transacaoRepository,
+                        QrCodeService qrCodeService,
                         EmailService emailService) {
         this.professorRepository = professorRepository;
         this.alunoRepository = alunoRepository;
         this.empresaParceiraRepository = empresaParceiraRepository;
         this.vantagemRepository = vantagemRepository;
         this.transacaoRepository = transacaoRepository;
+        this.qrCodeService = qrCodeService;
         this.emailService = emailService;
     }
 
@@ -127,6 +130,10 @@ public class MoedaService {
         Vantagem vantagem = vantagemRepository.findById(req.vantagemId())
                 .orElseThrow(() -> new IllegalArgumentException("Vantagem não encontrada com o ID: " + req.vantagemId()));
 
+        if (!vantagem.isAtiva()) {
+            throw new IllegalArgumentException("Esta vantagem não está mais disponível para resgate.");
+        }
+
         if (aluno.getSaldo() < vantagem.getCustoMoedas()) {
             throw new IllegalArgumentException(String.format(
                     "Saldo insuficiente para resgatar esta vantagem. Saldo do aluno: %d moedas. Custo da vantagem: %d moedas.",
@@ -147,8 +154,9 @@ public class MoedaService {
         alunoRepository.save(aluno);
         ResgateVantagem salvo = transacaoRepository.save(resgate);
 
-        emailService.enviarCupomAluno(salvo);
-        emailService.enviarCupomParceiro(salvo);
+        byte[] qrCodePng = qrCodeService.gerarQrCodePng(salvo.getCodigoCupom());
+        emailService.enviarCupomAluno(salvo, qrCodePng);
+        emailService.enviarCupomParceiro(salvo, qrCodePng);
 
         return salvo;
     }

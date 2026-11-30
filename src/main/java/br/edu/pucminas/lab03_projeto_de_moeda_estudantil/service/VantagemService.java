@@ -62,6 +62,9 @@ public class VantagemService {
     }
 
     private void aplicar(Vantagem vantagem, VantagemRequest request) {
+        if (request.nome() == null || request.nome().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Nome e obrigatorio");
+        }
         if (request.descricao() == null || request.descricao().isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Descricao e obrigatoria");
         }
@@ -76,9 +79,9 @@ public class VantagemService {
         }
         EmpresaParceira empresaParceira = empresaParceiraService.buscarEntidade(request.empresaParceiraId());
 
-        vantagem.setNome(request.nome());
-        vantagem.setDescricao(request.descricao());
-        vantagem.setFoto(request.foto());
+        vantagem.setNome(request.nome().trim());
+        vantagem.setDescricao(request.descricao().trim());
+        vantagem.setFoto(request.foto().trim());
         vantagem.setCustoMoedas(request.custoMoedas());
         vantagem.setAtiva(request.ativa() != null ? request.ativa() : true);
         vantagem.setEmpresaParceira(empresaParceira);
